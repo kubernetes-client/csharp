@@ -917,5 +917,27 @@ namespace k8s.Tests
 
             Assert.Equal(Convert.ToBase64String(File.ReadAllBytes("assets/ca-bundle.crt")), cfg.CertificateAuthorityData);
         }
+
+        /// <summary>
+        ///     Checks that a certificate-authority file is read through the configured file system
+        /// </summary>
+        [Fact]
+        public void LoadCertificateAuthorityFileThroughFileSystem()
+        {
+            var caBytes = File.ReadAllBytes("assets/ca.crt");
+            var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
+            {
+                { "assets/ca-bundle.crt", new MockFileData(caBytes) },
+            });
+
+            using (FileSystem.With(new FileSystemAdapter(fileSystem)))
+            {
+                var fi = new FileInfo("assets/kubeconfig.multi-ca-file.yml");
+                var cfg = KubernetesClientConfiguration.BuildConfigFromConfigFile(fi, "multi-ca-file-context", useRelativePaths: false);
+
+                Assert.Equal(Convert.ToBase64String(caBytes), cfg.CertificateAuthorityData);
+                Assert.Single(cfg.SslCaCerts);
+            }
+        }
     }
 }

@@ -332,10 +332,6 @@ namespace k8s
             SkipTlsVerify = clusterDetails.ClusterEndpoint.SkipTlsVerify;
             TlsServerName = clusterDetails.ClusterEndpoint.TlsServerName;
 
-            // Reset CA data so it always reflects the cluster currently being resolved
-            // and is never carried over from a prior state.
-            CertificateAuthorityData = null;
-
             if (!Uri.TryCreate(Host, UriKind.Absolute, out var uri))
             {
                 throw new KubeConfigException($"Bad server host URL `{Host}` (cannot be parsed)");
@@ -371,7 +367,14 @@ namespace k8s
                 }
                 else if (!string.IsNullOrEmpty(clusterDetails.ClusterEndpoint.CertificateAuthority))
                 {
-                    var caBytes = File.ReadAllBytes(GetFullPath(k8SConfig, clusterDetails.ClusterEndpoint.CertificateAuthority));
+                    byte[] caBytes;
+                    using (var stream = FileSystem.Current.OpenRead(GetFullPath(k8SConfig, clusterDetails.ClusterEndpoint.CertificateAuthority)))
+                    using (var buffer = new MemoryStream())
+                    {
+                        stream.CopyTo(buffer);
+                        caBytes = buffer.ToArray();
+                    }
+
                     CertificateAuthorityData = Convert.ToBase64String(caBytes);
                     var pemText = Encoding.UTF8.GetString(caBytes);
                     SslCaCerts = CertUtils.LoadFromPemText(pemText);

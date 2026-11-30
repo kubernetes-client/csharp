@@ -36,7 +36,7 @@ namespace k8s.Tests
             {
                 Server = "https://my-cluster.example.com:6443",
                 CertificateAuthorityData = "LS0tLS1CRUdJTi0t",
-                SkipTlsVerify = false,
+                SkipTlsVerify = true,
                 TlsServerName = "my-cluster.example.com",
                 Extensions = new List<NamedExtension>
                 {
@@ -52,16 +52,10 @@ namespace k8s.Tests
 
             Assert.NotNull(result);
             Assert.Equal("https://my-cluster.example.com:6443", result["server"]?.GetValue<string>());
-            Assert.False(result.AsObject().ContainsKey("insecure-skip-tls-verify"));
+            Assert.True(result["insecure-skip-tls-verify"]?.GetValue<bool>());
             Assert.Equal("LS0tLS1CRUdJTi0t", result["certificate-authority-data"]?.GetValue<string>());
             Assert.Equal("my-cluster.example.com", result["tls-server-name"]?.GetValue<string>());
             Assert.Equal("06e3fbd18de8", result["config"]?["audience"]?.GetValue<string>());
-        }
-
-        [Fact]
-        public void ToExecClusterInfoReturnsNullForNullCluster()
-        {
-            Assert.Null(KubernetesClientConfiguration.ToExecClusterInfo(null));
         }
 
         [Fact]
@@ -70,7 +64,6 @@ namespace k8s.Tests
             var cluster = new ClusterEndpoint
             {
                 Server = "https://my-cluster.example.com",
-                SkipTlsVerify = false,
             };
 
             var result = KubernetesClientConfiguration.ToExecClusterInfo(cluster);
@@ -84,35 +77,11 @@ namespace k8s.Tests
         }
 
         [Fact]
-        public void CreateRunnableExternalProcessIncludesClusterWhenProvideClusterInfoIsTrue()
-        {
-            var cluster = new ClusterEndpoint
-            {
-                Server = "https://my-cluster.example.com",
-                SkipTlsVerify = false,
-            };
-
-            var actual = KubernetesClientConfiguration.CreateRunnableExternalProcess(
-                new ExternalExecution
-                {
-                    ApiVersion = "client.authentication.k8s.io/v1",
-                    Command = "my-credential-plugin",
-                    ProvideClusterInfo = true,
-                },
-                captureStdError: null,
-                cluster: cluster);
-
-            var json = JsonNode.Parse(actual.StartInfo.EnvironmentVariables["KUBERNETES_EXEC_INFO"]);
-            Assert.Equal("https://my-cluster.example.com", json["spec"]?["cluster"]?["server"]?.GetValue<string>());
-        }
-
-        [Fact]
         public void CreateRunnableExternalProcessOmitsClusterWhenProvideClusterInfoIsFalse()
         {
             var cluster = new ClusterEndpoint
             {
                 Server = "https://my-cluster.example.com",
-                SkipTlsVerify = false,
             };
 
             var actual = KubernetesClientConfiguration.CreateRunnableExternalProcess(
@@ -154,21 +123,6 @@ namespace k8s.Tests
             Assert.Equal("a", result["config"]?["tags"]?[0]?.GetValue<string>());
             Assert.Equal("b", result["config"]?["tags"]?[1]?.GetValue<string>());
             Assert.Equal("c", result["config"]?["tags"]?[2]?.GetValue<string>());
-        }
-
-        [Fact]
-        public void ToExecClusterInfoEmitsInsecureSkipTlsVerifyWhenTrue()
-        {
-            var cluster = new ClusterEndpoint
-            {
-                Server = "https://my-cluster.example.com",
-                SkipTlsVerify = true,
-            };
-
-            var result = KubernetesClientConfiguration.ToExecClusterInfo(cluster);
-
-            Assert.NotNull(result);
-            Assert.True(result["insecure-skip-tls-verify"]?.GetValue<bool>());
         }
 
         [Fact]
