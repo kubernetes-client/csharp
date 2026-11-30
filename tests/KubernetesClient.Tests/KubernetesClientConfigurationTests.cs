@@ -890,5 +890,32 @@ namespace k8s.Tests
             Assert.NotNull(cfg.SslCaCerts);
             Assert.Equal(2, cfg.SslCaCerts.Count);
         }
+
+        /// <summary>
+        ///     Checks that inline certificate-authority-data is exposed unchanged on the configuration
+        /// </summary>
+        [Fact]
+        public void ExposeCertificateAuthorityDataFromInlineData()
+        {
+            var fi = new FileInfo("assets/kubeconfig.multi-ca.yml");
+            var expected = KubernetesClientConfiguration.LoadKubeConfig(fi).Clusters.Single().ClusterEndpoint.CertificateAuthorityData;
+
+            var cfg = KubernetesClientConfiguration.BuildConfigFromConfigFile(fi, "multi-ca-context");
+
+            Assert.Equal(expected, cfg.CertificateAuthorityData);
+        }
+
+        /// <summary>
+        ///     Checks that a certificate-authority file is exposed as base64 certificate-authority-data on the configuration
+        /// </summary>
+        [Fact]
+        public void ExposeCertificateAuthorityDataFromCertificateAuthorityFile()
+        {
+            var fi = new FileInfo("assets/kubeconfig.multi-ca-file.yml");
+
+            var cfg = KubernetesClientConfiguration.BuildConfigFromConfigFile(fi, "multi-ca-file-context", useRelativePaths: false);
+
+            Assert.Equal(Convert.ToBase64String(File.ReadAllBytes("assets/ca-bundle.crt")), cfg.CertificateAuthorityData);
+        }
     }
 }

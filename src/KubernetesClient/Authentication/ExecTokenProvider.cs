@@ -7,6 +7,7 @@ namespace k8s.Authentication
     {
         private readonly ExternalExecution exec;
         private readonly ExecCredentialPluginPolicy policy;
+        private readonly ClusterEndpoint cluster;
         private ExecCredentialResponse response;
 
         public ExecTokenProvider(ExternalExecution exec)
@@ -15,9 +16,15 @@ namespace k8s.Authentication
         }
 
         public ExecTokenProvider(ExternalExecution exec, ExecCredentialPluginPolicy policy)
+            : this(exec, policy, null)
+        {
+        }
+
+        public ExecTokenProvider(ExternalExecution exec, ExecCredentialPluginPolicy policy, ClusterEndpoint cluster)
         {
             this.exec = exec;
             this.policy = policy ?? ExecCredentialPluginPolicy.AllowAll;
+            this.cluster = cluster;
         }
 
         private bool NeedsRefresh()
@@ -48,7 +55,7 @@ namespace k8s.Authentication
         private async Task RefreshToken()
         {
             response =
-                await Task.Run(() => KubernetesClientConfiguration.ExecuteExternalCommand(this.exec, policy)).ConfigureAwait(false);
+                await Task.Run(() => KubernetesClientConfiguration.ExecuteExternalCommand(this.exec, policy, this.cluster)).ConfigureAwait(false);
         }
     }
 }
