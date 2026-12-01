@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
@@ -255,6 +256,33 @@ namespace k8s.Tests
         }
 
         [Fact]
+        public async Task ProvideClusterInfoForwardsClusterOnRunAndRefresh()
+        {
+            using var plugin = new TestPlugin();
+            var caPath = Path.Combine(Path.GetDirectoryName(plugin.KubeconfigPath), "ca.crt");
+            File.Copy("assets/ca.crt", caPath);
+            var caData = Convert.ToBase64String(File.ReadAllBytes(caPath));
+            plugin.Exec.ProvideClusterInfo = true;
+            plugin.Cluster.CertificateAuthority = caPath;
+            plugin.Cluster.Extensions = new[] { new NamedExtension { Name = "client.authentication.k8s.io/exec", Extension = new Dictionary<string, object> { { "audience", "test-audience" } } } };
+            plugin.WriteConfig();
+
+            var config = KubernetesClientConfiguration.BuildConfigFromConfigObject(plugin.LoadConfig());
+            var cluster = plugin.ReadExecInfo()["spec"]["cluster"];
+            Assert.NotNull(cluster);
+            Assert.Equal("https://localhost", cluster["server"].GetValue<string>());
+            Assert.Equal(caData, cluster["certificate-authority-data"].GetValue<string>());
+            Assert.Equal("test-audience", cluster["config"]["audience"].GetValue<string>());
+            File.Delete(plugin.ExecInfoPath);
+            await config.TokenProvider.GetAuthenticationHeaderAsync(CancellationToken.None);
+            cluster = plugin.ReadExecInfo()["spec"]["cluster"];
+            Assert.NotNull(cluster);
+            Assert.Equal("https://localhost", cluster["server"].GetValue<string>());
+            Assert.Equal(caData, cluster["certificate-authority-data"].GetValue<string>());
+            Assert.Equal("test-audience", cluster["config"]["audience"].GetValue<string>());
+        }
+
+        [Fact]
         public async Task RefreshRetainsPolicyAndChecksTheCurrentCommand()
         {
             using var plugin = new TestPlugin();
@@ -340,12 +368,13 @@ namespace k8s.Tests
             {
                 Directory.CreateDirectory(directory);
                 Marker = Path.Combine(directory, "started");
+                ExecInfoPath = Path.Combine(directory, "exec-info");
                 var windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
                 var script = Path.Combine(directory, windows ? "plugin.cmd" : "plugin.sh");
                 var response = "{\"apiVersion\":\"client.authentication.k8s.io/v1beta1\",\"kind\":\"ExecCredential\",\"status\":{\"token\":\"test-token\"}}";
                 var scriptContent = windows ?
-                    $"@echo off\r\necho started > \"{Marker}\"\r\necho {response}\r\n" :
-                    $"printf started > '{Marker}'\nprintf '%s\\n' '{response}'\n";
+                    $"@echo off\r\necho started > \"{Marker}\"\r\nset KUBERNETES_EXEC_INFO > \"{ExecInfoPath}\"\r\necho {response}\r\n" :
+                    $"printf started > '{Marker}'\nprintf '%s' \"$KUBERNETES_EXEC_INFO\" > '{ExecInfoPath}'\nprintf '%s\\n' '{response}'\n";
                 File.WriteAllText(script, scriptContent);
                 Exec = new ExternalExecution
                 {
@@ -363,7 +392,19 @@ namespace k8s.Tests
 
             public string KubeconfigPath { get; }
 
+            public string ExecInfoPath { get; }
+
+            public ClusterEndpoint Cluster { get; } = new ClusterEndpoint { Server = "https://localhost", SkipTlsVerify = true };
+
             public K8SConfiguration LoadConfig() => KubernetesClientConfiguration.LoadKubeConfig(KubeconfigPath);
+
+            public JsonNode ReadExecInfo()
+            {
+                // cmd's `set` writes NAME=value; sh writes only the value.
+                const string windowsPrefix = "KUBERNETES_EXEC_INFO=";
+                var text = File.ReadAllText(ExecInfoPath).Trim();
+                return JsonNode.Parse(text.StartsWith(windowsPrefix, StringComparison.Ordinal) ? text.Substring(windowsPrefix.Length) : text);
+            }
 
             public void WriteConfig()
             {
@@ -371,7 +412,7 @@ namespace k8s.Tests
                 {
                     CurrentContext = "test",
                     Contexts = new[] { new Context { Name = "test", ContextDetails = new ContextDetails { Cluster = "test", User = "test" } } },
-                    Clusters = new[] { new Cluster { Name = "test", ClusterEndpoint = new ClusterEndpoint { Server = "https://localhost", SkipTlsVerify = true } } },
+                    Clusters = new[] { new Cluster { Name = "test", ClusterEndpoint = Cluster } },
                     Users = new[] { new User { Name = "test", UserCredentials = new UserCredentials { ExternalExecution = Exec } } },
                     Preferences = new Dictionary<string, object> { { "execCredentialPluginPolicy", "AllowAll" } },
                 }));
