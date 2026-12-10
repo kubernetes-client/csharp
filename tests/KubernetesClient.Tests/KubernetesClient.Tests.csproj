@@ -3,7 +3,7 @@
     <IsPackable>false</IsPackable>
     <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
     <RootNamespace>k8s.Tests</RootNamespace>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
   </PropertyGroup>
 
   <ItemGroup>
