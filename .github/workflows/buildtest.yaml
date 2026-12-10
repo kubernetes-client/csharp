@@ -15,7 +15,6 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: |
-           8.0.x
            9.0.x
            10.0.x
       - name: Build
@@ -63,7 +62,6 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: |
-           8.0.x
            9.0.x
            10.0.x
       - name: Minikube
@@ -91,7 +89,7 @@ jobs:
   # real Kubernetes cluster on Windows. There is no native Windows Kubernetes
   # distribution, so the kindest/node image (which bundles containerd, kubelet
   # and the control-plane components) is imported into WSL2 with oci-to-wsl.
-  # The Linux e2e job already covers the modern (net8/9/10) client libraries.
+  # The Linux e2e job already covers the modern (net9/10) client libraries.
   # WSL2 requires windows-2025 (windows-2022 only has WSL1).
   e2e-windows-wsl:
     runs-on: windows-2025
