@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
 
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
