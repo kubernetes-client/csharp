@@ -50,6 +50,6 @@
     <GlobalPackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
     <GlobalPackageReference Include="Microsoft.VisualStudio.SlnGen" Version="13.0.4" />
     <GlobalPackageReference Include="Nerdbank.GitVersioning" Version="3.10.94" />
-    <GlobalPackageReference Include="StyleCop.Analyzers" Version="1.1.118" />
+    <GlobalPackageReference Include="StyleCop.Analyzers" Version="1.3.180" />
   </ItemGroup>
 </Project>
