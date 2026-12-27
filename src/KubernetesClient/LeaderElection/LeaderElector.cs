@@ -55,9 +55,14 @@ namespace k8s.LeaderElection
         /// </summary>
         /// <param name="cancellationToken">A token to cancel the operation.</param>
         /// <returns>A Task representing the asynchronous operation.</returns>
-        public async Task RunUntilLeadershipLostAsync(CancellationToken cancellationToken = default)
+        public Task RunUntilLeadershipLostAsync(CancellationToken cancellationToken = default)
         {
-            await AcquireAsync(cancellationToken).ConfigureAwait(false);
+            return RunOnceAsync(false, cancellationToken);
+        }
+
+        private async Task RunOnceAsync(bool retryAcquireOnError, CancellationToken cancellationToken)
+        {
+            await AcquireAsync(retryAcquireOnError, cancellationToken).ConfigureAwait(false);
 
             try
             {
@@ -116,6 +121,7 @@ namespace k8s.LeaderElection
         /// <summary>
         /// Tries to acquire leadership via a Kubernetes Lease resource.
         /// Will retry to acquire leadership again after leadership was lost.
+        /// Errors while acquiring leadership, such as an unreachable API server, are reported through <see cref="OnError"/> and retried.
         /// </summary>
         /// <returns>A Task which completes only on cancellation</returns>
         /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -123,7 +129,7 @@ namespace k8s.LeaderElection
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                await RunUntilLeadershipLostAsync(cancellationToken).ConfigureAwait(false);
+                await RunOnceAsync(true, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -223,7 +229,7 @@ namespace k8s.LeaderElection
             return true;
         }
 
-        private async Task AcquireAsync(CancellationToken cancellationToken)
+        private async Task AcquireAsync(bool retryOnError, CancellationToken cancellationToken)
         {
             var delay = (int)config.RetryPeriod.TotalMilliseconds;
             for (; ; )
@@ -235,9 +241,16 @@ namespace k8s.LeaderElection
                     if (await Task.WhenAny(acq, Task.Delay((int)(delay * JitterFactor * (new Random().NextDouble() + 1)), cancellationToken))
                         .ConfigureAwait(false) == acq)
                     {
-                        if (await acq.ConfigureAwait(false))
+                        try
                         {
-                            return;
+                            if (await acq.ConfigureAwait(false))
+                            {
+                                return;
+                            }
+                        }
+                        catch (Exception e) when (retryOnError && !cancellationToken.IsCancellationRequested)
+                        {
+                            OnError?.Invoke(e);
                         }
 
                         // wait RetryPeriod since acq return immediately

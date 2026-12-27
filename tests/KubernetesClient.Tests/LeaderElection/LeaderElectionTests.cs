@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
@@ -314,6 +315,83 @@ namespace k8s.Tests.LeaderElection
             }
 
             Assert.Fail("exception not thrown");
+        }
+
+        public static IEnumerable<TheoryDataRow<Exception>> TransientLockErrors()
+        {
+            yield return new HttpRequestException("connection refused");
+
+            // HttpClient reports its own timeout as a cancellation, although the caller's token is not cancelled
+            yield return new TaskCanceledException("request timed out");
+        }
+
+        [Theory]
+        [MemberData(nameof(TransientLockErrors), DisableDiscoveryEnumeration = true)]
+        public async Task RunForeverShouldRetryAcquireAfterTransientError(Exception error)
+        {
+            var l = new Mock<ILock>();
+            l.Setup(obj => obj.Identity).Returns("foo1");
+            l.SetupSequence(obj => obj.GetAsync(It.IsAny<CancellationToken>()))
+                .ThrowsAsync(error)
+                .ThrowsAsync(error)
+                .ReturnsAsync((LeaderElectionRecord)null);
+            l.Setup(obj => obj.CreateAsync(It.IsAny<LeaderElectionRecord>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            var leaderElector = new LeaderElector(new LeaderElectionConfig(l.Object)
+            {
+                LeaseDuration = TimeSpan.FromMilliseconds(1000),
+                RetryPeriod = TimeSpan.FromMilliseconds(100),
+                RenewDeadline = TimeSpan.FromMilliseconds(700),
+            });
+
+            var errors = new ConcurrentQueue<Exception>();
+            leaderElector.OnError += errors.Enqueue;
+
+            var startedLeading = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            leaderElector.OnStartedLeading += () => startedLeading.TrySetResult(true);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var run = leaderElector.RunAndTryToHoldLeadershipForeverAsync(cts.Token);
+
+            var first = await Task.WhenAny(startedLeading.Task, run).ConfigureAwait(true);
+            Assert.True(first == startedLeading.Task, $"election ended before leading: {run.Exception?.InnerException ?? error}");
+            Assert.Equal(new[] { error, error }, errors.Take(2));
+
+            cts.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run).ConfigureAwait(true);
+        }
+
+        [Fact]
+        public async Task RunForeverShouldStopOnCancellationWhileServerIsUnreachable()
+        {
+            var l = new Mock<ILock>();
+            l.Setup(obj => obj.Identity).Returns("foo1");
+            l.Setup(obj => obj.GetAsync(It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new HttpRequestException("connection refused"));
+
+            var leaderElector = new LeaderElector(new LeaderElectionConfig(l.Object)
+            {
+                LeaseDuration = TimeSpan.FromMilliseconds(1000),
+                RetryPeriod = TimeSpan.FromMilliseconds(100),
+                RenewDeadline = TimeSpan.FromMilliseconds(700),
+            });
+
+            using var cts = new CancellationTokenSource();
+            var errorCount = 0;
+            leaderElector.OnError += _ =>
+            {
+                if (Interlocked.Increment(ref errorCount) == 3)
+                {
+                    cts.Cancel();
+                }
+            };
+
+            var run = leaderElector.RunAndTryToHoldLeadershipForeverAsync(cts.Token);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => run.WaitAsync(TimeSpan.FromSeconds(30))).ConfigureAwait(true);
+            Assert.Equal(3, errorCount);
         }
 
         [Fact]
