@@ -9,6 +9,7 @@
     <ItemGroup>
         <PackageReference Include="Fractions" />
         <PackageReference Include="YamlDotNet" />
+        <PackageReference Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" ReferenceOutputAssembly="false" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>

@@ -10,6 +10,7 @@ namespace k8s.KubeConfigModels
     /// Should be kept in sync with https://github.com/kubernetes/kubernetes/blob/master/staging/src/k8s.io/client-go/tools/clientcmd/api/v1/types.go
     /// Should update MergeKubeConfig in KubernetesClientConfiguration.ConfigFile.cs if updated.
     /// </remarks>
+    [YamlSerializable]
     public class K8SConfiguration
     {
         /// <summary>

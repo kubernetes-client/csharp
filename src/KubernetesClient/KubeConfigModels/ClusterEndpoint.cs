@@ -5,6 +5,7 @@ namespace k8s.KubeConfigModels
     /// <summary>
     /// Contains information about how to communicate with a kubernetes cluster
     /// </summary>
+    [YamlSerializable]
     public class ClusterEndpoint
     {
         /// <summary>

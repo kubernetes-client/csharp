@@ -12,7 +12,7 @@
   <ItemGroup>
     <PackageReference Include="Fractions" />
     <PackageReference Include="YamlDotNet" />
-    <PackageReference Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" ReferenceOutputAssembly="false" />
+    <PackageReference Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
@@ -73,6 +73,9 @@
     <Compile Include="..\KubernetesClient\Kubernetes.ConfigInit.cs" />
     <Compile Include="..\KubernetesClient\Kubernetes.cs" />
     <Compile Include="..\KubernetesClient\KubernetesClientConfiguration.InCluster.cs" />
+    <Compile Include="..\KubernetesClient\KubernetesClientConfiguration.ConfigFile.cs" />
+    <Compile Include="..\KubernetesClient\KubeConfigYaml.cs" />
+    <Compile Include="..\KubernetesClient\KubeConfigModels\*.cs" />
     <Compile Include="..\KubernetesClient\KubernetesClientConfiguration.cs" />
     <Compile Include="..\KubernetesClient\ExecCredentialPluginPolicy.cs" />
     <Compile Include="..\KubernetesClient\KubernetesException.cs" />
@@ -101,6 +104,7 @@
     <Compile Include="..\KubernetesClient\Exceptions\KubernetesClientException.cs" />
 
     <Compile Include="..\KubernetesClient\Authentication\ExecTokenProvider.cs" />
+    <Compile Include="..\KubernetesClient\Authentication\OidcTokenProvider.cs" />
     <Compile Include="..\KubernetesClient\Authentication\TokenFileAuth.cs" />
     <Compile Include="..\KubernetesClient\Authentication\BasicAuthenticationCredentials.cs" />
     <Compile Include="..\KubernetesClient\Authentication\ITokenProvider.cs" />

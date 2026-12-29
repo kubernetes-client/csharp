@@ -4,6 +4,7 @@ using k8s.KubeConfigModels;
 using System.Diagnostics;
 using System.Net;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json.Nodes;
 
@@ -217,7 +218,7 @@ namespace k8s
 
             kubeconfig.Position = 0;
 
-            var k8SConfig = await KubernetesYaml.LoadFromStreamAsync<K8SConfiguration>(kubeconfig).ConfigureAwait(false);
+            var k8SConfig = await KubeConfigYaml.LoadFromStreamAsync(kubeconfig).ConfigureAwait(false);
             var k8SConfiguration = GetKubernetesClientConfiguration(currentContext, masterUrl, k8SConfig, execCredentialPluginPolicy);
 
             return k8SConfiguration;
@@ -362,8 +363,7 @@ namespace k8s
                 if (!string.IsNullOrEmpty(clusterDetails.ClusterEndpoint.CertificateAuthorityData))
                 {
                     CertificateAuthorityData = clusterDetails.ClusterEndpoint.CertificateAuthorityData;
-                    var pemText = Encoding.UTF8.GetString(Convert.FromBase64String(CertificateAuthorityData));
-                    SslCaCerts = CertUtils.LoadFromPemText(pemText);
+                    SslCaCerts = LoadCertificateAuthority(Convert.FromBase64String(CertificateAuthorityData));
                 }
                 else if (!string.IsNullOrEmpty(clusterDetails.ClusterEndpoint.CertificateAuthority))
                 {
@@ -376,10 +376,24 @@ namespace k8s
                     }
 
                     CertificateAuthorityData = Convert.ToBase64String(caBytes);
-                    var pemText = Encoding.UTF8.GetString(caBytes);
-                    SslCaCerts = CertUtils.LoadFromPemText(pemText);
+                    SslCaCerts = LoadCertificateAuthority(caBytes);
                 }
             }
+        }
+
+        private static X509Certificate2Collection LoadCertificateAuthority(byte[] data)
+        {
+            var text = Encoding.UTF8.GetString(data);
+            if (text.IndexOf("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal) >= 0)
+            {
+                return CertUtils.LoadFromPemText(text);
+            }
+
+#if NET9_0_OR_GREATER
+            return new X509Certificate2Collection(X509CertificateLoader.LoadCertificate(data));
+#else
+            return new X509Certificate2Collection(new X509Certificate2(data));
+#endif
         }
 
         private void SetUserDetails(K8SConfiguration k8SConfig, Context activeContext)
@@ -573,7 +587,14 @@ namespace k8s
                 object extConfig = execExtension.Extension;
                 if (extConfig != null)
                 {
-                    node["config"] = JsonSerializer.SerializeToNode(extConfig);
+                    if (extConfig is JsonNode jsonNode)
+                    {
+                        node["config"] = jsonNode.DeepClone();
+                    }
+                    else
+                    {
+                        node["config"] = JsonSerializer.SerializeToNode(extConfig, KubeConfigExtensionJsonContext.Default.Object);
+                    }
                 }
             }
 
@@ -716,20 +737,17 @@ namespace k8s
                 }
 
                 // Force flush the output buffer to avoid case of missing data
-                if (ExecTimeout != Timeout.InfiniteTimeSpan)
-                {
-                    process.WaitForExit();
-                }
+                process.WaitForExit();
 
                 var responseObject = KubernetesJson.Deserialize<ExecCredentialResponse>(output.ToString());
 
                 if (responseObject == null || responseObject.ApiVersion != config.ApiVersion)
                 {
                     throw new KubeConfigException(
-                        $"external exec failed because api version {responseObject.ApiVersion} does not match {config.ApiVersion}");
+                        $"external exec failed because api version {responseObject?.ApiVersion} does not match {config.ApiVersion}");
                 }
 
-                if (responseObject.Status.IsValid())
+                if (responseObject.Status?.IsValid() == true)
                 {
                     return responseObject;
                 }
@@ -798,7 +816,7 @@ namespace k8s
 
             using (var stream = kubeconfig.OpenRead())
             {
-                var config = await KubernetesYaml.LoadFromStreamAsync<K8SConfiguration>(stream).ConfigureAwait(false);
+                var config = await KubeConfigYaml.LoadFromStreamAsync(stream).ConfigureAwait(false);
 
                 if (useRelativePaths)
                 {
@@ -828,7 +846,7 @@ namespace k8s
         /// <returns>Instance of the <see cref="K8SConfiguration"/> class</returns>
         public static async Task<K8SConfiguration> LoadKubeConfigAsync(Stream kubeconfigStream)
         {
-            return await KubernetesYaml.LoadFromStreamAsync<K8SConfiguration>(kubeconfigStream).ConfigureAwait(false);
+            return await KubeConfigYaml.LoadFromStreamAsync(kubeconfigStream).ConfigureAwait(false);
         }
 
         /// <summary>

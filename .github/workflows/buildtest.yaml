@@ -77,13 +77,8 @@ jobs:
           fi    
       - name: AOT Test
         run: |
-          true > skip.log
-          env K8S_E2E_MINIKUBE=1 dotnet test tests/E2E.Aot.Tests --logger "SkipTestLogger;file=$PWD/skip.log" -p:BuildInParallel=false
-          if [ -s skip.log ]; then
-            cat skip.log
-            echo "CASES MUST NOT BE SKIPPED"
-            exit 1
-          fi              
+          dotnet publish tests/E2E.Aot.Tests/E2E.Aot.Tests.csproj -f net10.0 -c Release -o "$RUNNER_TEMP/kube-aot-tests" -p:BuildInParallel=false
+          env K8S_E2E_MINIKUBE=1 "$RUNNER_TEMP/kube-aot-tests/E2E.Aot.Tests" -failSkips
 
   # Run the .NET Framework 4.8 e2e suite (KubernetesClient.Classic) against a
   # real Kubernetes cluster on Windows. There is no native Windows Kubernetes

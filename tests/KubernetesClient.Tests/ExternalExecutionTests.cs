@@ -1,4 +1,5 @@
 using k8s.KubeConfigModels;
+using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using Xunit;
@@ -7,6 +8,25 @@ namespace k8s.Tests
 {
     public class ExternalExecutionTests
     {
+        [Fact]
+        public void ExecCredentialResponseUsesGeneratedMetadata()
+        {
+            var typeInfo = KubernetesJson.JsonSerializerOptions.GetTypeInfo(typeof(ExecCredentialResponse));
+            Assert.Same(SourceGenerationContext.Default, typeInfo.OriginatingResolver);
+
+            var response = KubernetesJson.Deserialize<ExecCredentialResponse>(
+                "{\"apiVersion\":\"client.authentication.k8s.io/v1\",\"kind\":\"ExecCredential\"," +
+                "\"status\":{\"expirationTimestamp\":\"2030-01-02T03:04:05Z\",\"token\":\"test-token\"," +
+                "\"clientCertificateData\":\"certificate\",\"clientKeyData\":\"key\"}}");
+
+            Assert.Equal("client.authentication.k8s.io/v1", response.ApiVersion);
+            Assert.Equal("ExecCredential", response.Kind);
+            Assert.Equal(new DateTime(2030, 1, 2, 3, 4, 5, DateTimeKind.Utc), response.Status.ExpirationTimestamp);
+            Assert.Equal("test-token", response.Status.Token);
+            Assert.Equal("certificate", response.Status.ClientCertificateData);
+            Assert.Equal("key", response.Status.ClientKeyData);
+        }
+
         [Fact]
         public void CreateRunnableExternalProcess()
         {
