@@ -34,5 +34,6 @@
   <ItemGroup>
     <Compile Include="..\E2E.Tests\Onebyone.cs" />
     <None Include="..\KubernetesClient.Tests\assets\ca.crt" Link="assets\ca.crt" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\KubernetesClient.Classic.Tests\CompressionTests.cs" Link="CompressionTests.cs" />
   </ItemGroup>
 </Project>

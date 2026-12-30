@@ -19,8 +19,13 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\KubernetesClient.Classic\KubernetesClient.Classic.csproj" />
   </ItemGroup>
+
   <ItemGroup>
     <None Include="..\KubernetesClient.Tests\assets\ca.crt" Link="assets\ca.crt" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\E2E.Aot.Tests\ConsumerExecCredentialJsonContext.cs" Link="ConsumerExecCredentialJsonContext.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 </Project>

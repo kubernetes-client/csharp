@@ -40,6 +40,12 @@ namespace k8s.KubeConfigModels
         public bool SkipTlsVerify { get; set; }
 
         /// <summary>
+        /// Gets or sets whether to disable server response compression.
+        /// </summary>
+        [YamlMember(Alias = "disable-compression", ApplyNamingConventions = false)]
+        public bool DisableCompression { get; set; }
+
+        /// <summary>
         /// Gets or sets additional information. This is useful for extenders so that reads and writes don't clobber unknown fields.
         /// </summary>
         [YamlMember(Alias = "extensions")]
