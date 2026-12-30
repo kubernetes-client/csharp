@@ -6,8 +6,13 @@ using YamlDotNet.Serialization;
 
 namespace k8s.Models;
 
-public sealed class KubernetesDateTimeOffsetYamlConverter : IYamlTypeConverter
+public sealed partial class KubernetesDateTimeOffsetYamlConverter : IYamlTypeConverter
 {
+#if NET8_0_OR_GREATER
+    [GeneratedRegex(KubernetesJson.FractionalSecondsPattern)]
+    private static partial Regex FractionalSecondsRegex();
+#endif
+
     private const string RFC3339MicroFormat = "yyyy'-'MM'-'dd'T'HH':'mm':'ss.ffffff'Z'";
     private const string RFC3339NanoFormat = "yyyy'-'MM'-'dd'T'HH':'mm':'ss.fffffff'Z'";
     private const string RFC3339Format = "yyyy'-'MM'-'dd'T'HH':'mm':'ss'Z'";
@@ -34,7 +39,11 @@ public sealed class KubernetesDateTimeOffsetYamlConverter : IYamlTypeConverter
 
                 // try RFC3339NanoLenient by trimming 1-9 digits to 7 digits
                 var originalstr = str;
-                str = Regex.Replace(str, @"\.\d+", m => (m.Value + "000000000").Substring(0, 7 + 1)); // 7 digits + 1 for the dot
+#if NET8_0_OR_GREATER
+                str = FractionalSecondsRegex().Replace(str, m => (m.Value + "000000000").Substring(0, 7 + 1)); // 7 digits + 1 for the dot
+#else
+                str = Regex.Replace(str, KubernetesJson.FractionalSecondsPattern, m => (m.Value + "000000000").Substring(0, 7 + 1)); // 7 digits + 1 for the dot
+#endif
                 if (DateTimeOffset.TryParseExact(str, new[] { RFC3339NanoFormat }, CultureInfo.InvariantCulture, DateTimeStyles.None, out result))
                 {
                     return result;

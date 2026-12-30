@@ -3,8 +3,10 @@ using System.Text.RegularExpressions;
 
 namespace k8s
 {
-    public static class Extensions
+    public static partial class Extensions
     {
+        private const string KubernetesNamePattern = "^[a-z0-9-]+$";
+
         public static KubernetesEntityAttribute GetKubernetesTypeMetadata<T>(this T obj)
             where T : IKubernetesObject
             =>
@@ -34,6 +36,13 @@ namespace k8s
             return obj;
         }
 
-        internal static bool IsValidKubernetesName(this string value) => !Regex.IsMatch(value, "^[a-z0-9-]+$");
+#if NET8_0_OR_GREATER
+        [GeneratedRegex(KubernetesNamePattern)]
+        private static partial Regex KubernetesNameRegex();
+
+        internal static bool IsValidKubernetesName(this string value) => !KubernetesNameRegex().IsMatch(value);
+#else
+        internal static bool IsValidKubernetesName(this string value) => !Regex.IsMatch(value, KubernetesNamePattern);
+#endif
     }
 }
