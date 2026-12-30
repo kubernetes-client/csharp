@@ -20,6 +20,14 @@ namespace k8s.Tests
         }
 
         [Fact]
+        public void KubeconfigCollectionsPreserveListPropertyTypes()
+        {
+            Assert.Equal(typeof(List<Context>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Contexts)).PropertyType);
+            Assert.Equal(typeof(List<Cluster>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Clusters)).PropertyType);
+            Assert.Equal(typeof(List<User>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Users)).PropertyType);
+        }
+
+        [Fact]
         public void UnregisteredJsonTypeThrowsWithoutReflectionFallback()
         {
             Assert.Throws<NotSupportedException>(() =>

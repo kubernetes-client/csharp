@@ -145,14 +145,6 @@ namespace k8s.Tests
             Assert.Equal(2, config.Users.Count());
         }
 
-        [Fact]
-        public void KubeconfigCollectionsPreserveListPropertyTypes()
-        {
-            Assert.Equal(typeof(List<Context>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Contexts)).PropertyType);
-            Assert.Equal(typeof(List<Cluster>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Clusters)).PropertyType);
-            Assert.Equal(typeof(List<User>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Users)).PropertyType);
-        }
-
         [Theory(DisableDiscoveryEnumeration = true)]
         [InlineData(false)]
         [InlineData(true)]
