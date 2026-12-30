@@ -1,7 +1,15 @@
 {
-    "name": "csharp",
+    "name": "Kubernetes C# client",
     "build": {
         "dockerfile": "Dockerfile",
         "context": "."
-    }
+    },
+    "features": {
+        "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+    },
+    "containerEnv": {
+        "ArtifactsPath": "/home/vscode/.cache/kubernetes-client/artifacts"
+    },
+    "remoteUser": "vscode",
+    "postCreateCommand": "dotnet restore kubernetes-client.proj"
 }
