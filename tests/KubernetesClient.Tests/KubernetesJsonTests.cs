@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
@@ -82,6 +83,14 @@ public class KubernetesJsonTests
         var json = KubernetesJson.Serialize(patch);
 
         Assert.Equal("{\"spec\":\"changed\"}", json);
+    }
+
+    [Fact]
+    public void RegularKubeconfigCollectionsRemainEnumerable()
+    {
+        Assert.Equal(typeof(IEnumerable<Context>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Contexts)).PropertyType);
+        Assert.Equal(typeof(IEnumerable<Cluster>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Clusters)).PropertyType);
+        Assert.Equal(typeof(IEnumerable<User>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Users)).PropertyType);
     }
 
     [Fact]

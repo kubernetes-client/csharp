@@ -1,5 +1,6 @@
 #if NET8_0_OR_GREATER
 using System.Text.Json.Serialization.Metadata;
+using System.Text.Json.Nodes;
 #endif
 
 namespace k8s.Models
@@ -31,6 +32,13 @@ namespace k8s.Models
             }
 
 #if NET8_0_OR_GREATER
+            if (content is JsonNode jsonNode)
+            {
+                var jsonNodeTypeInfo = options.GetTypeInfo(typeof(JsonNode));
+                JsonSerializer.Serialize(writer, jsonNode, jsonNodeTypeInfo);
+                return;
+            }
+
             JsonTypeInfo typeInfo;
             try
             {

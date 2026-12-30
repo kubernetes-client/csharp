@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using k8s.KubeConfigModels;
 using k8s.LeaderElection;
@@ -35,6 +36,18 @@ namespace k8s.Tests
             var json = KubernetesJson.Serialize(patch);
 
             Assert.Equal("{\"name\":\"pod\"}", json);
+        }
+
+        [Fact]
+        public void PatchCanSerializeJsonNodeContent()
+        {
+            var patch = new V1Patch(
+                JsonNode.Parse("{\"spec\":{\"replicas\":2}}"),
+                V1Patch.PatchType.MergePatch);
+
+            var json = KubernetesJson.Serialize(patch);
+
+            Assert.Equal("{\"spec\":{\"replicas\":2}}", json);
         }
 
         [Fact]

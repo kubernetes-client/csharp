@@ -131,18 +131,26 @@ namespace k8s.Tests
         }
 
         [Fact]
-        public void KubeconfigCollectionsAcceptEnumerables()
+        public void KubeconfigCollectionsAcceptLists()
         {
             var config = new K8SConfiguration
             {
-                Clusters = new[] { new Cluster { Name = "first" }, new Cluster { Name = "second" } }.Where(c => c.Name == "second"),
-                Contexts = new[] { new Context { Name = "first" }, new Context { Name = "second" } }.Where(c => c.Name == "second"),
-                Users = new[] { new User { Name = "first" }, new User { Name = "second" } }.Where(u => u.Name == "second"),
+                Clusters = new List<Cluster> { new Cluster { Name = "first" }, new Cluster { Name = "second" } },
+                Contexts = new List<Context> { new Context { Name = "first" }, new Context { Name = "second" } },
+                Users = new List<User> { new User { Name = "first" }, new User { Name = "second" } },
             };
 
-            Assert.Equal("second", Assert.Single(config.Clusters).Name);
-            Assert.Equal("second", Assert.Single(config.Contexts).Name);
-            Assert.Equal("second", Assert.Single(config.Users).Name);
+            Assert.Equal(2, config.Clusters.Count());
+            Assert.Equal(2, config.Contexts.Count());
+            Assert.Equal(2, config.Users.Count());
+        }
+
+        [Fact]
+        public void KubeconfigCollectionsPreserveListPropertyTypes()
+        {
+            Assert.Equal(typeof(List<Context>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Contexts)).PropertyType);
+            Assert.Equal(typeof(List<Cluster>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Clusters)).PropertyType);
+            Assert.Equal(typeof(List<User>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Users)).PropertyType);
         }
 
         [Theory(DisableDiscoveryEnumeration = true)]

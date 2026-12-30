@@ -35,19 +35,31 @@ namespace k8s.KubeConfigModels
         /// Gets or sets a map of referencable names to context configs.
         /// </summary>
         [YamlMember(Alias = "contexts")]
+#if K8S_AOT
+        public List<Context> Contexts { get; set; } = new List<Context>();
+#else
         public IEnumerable<Context> Contexts { get; set; } = new Context[0];
+#endif
 
         /// <summary>
         /// Gets or sets a map of referencable names to cluster configs.
         /// </summary>
         [YamlMember(Alias = "clusters")]
+#if K8S_AOT
+        public List<Cluster> Clusters { get; set; } = new List<Cluster>();
+#else
         public IEnumerable<Cluster> Clusters { get; set; } = new Cluster[0];
+#endif
 
         /// <summary>
         /// Gets or sets a map of referencable names to user configs
         /// </summary>
         [YamlMember(Alias = "users")]
+#if K8S_AOT
+        public List<User> Users { get; set; } = new List<User>();
+#else
         public IEnumerable<User> Users { get; set; } = new User[0];
+#endif
 
         /// <summary>
         /// Gets or sets additional information. This is useful for extenders so that reads and writes don't clobber unknown fields.
