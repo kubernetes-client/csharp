@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Xunit;
 
 namespace k8s.Tests
@@ -22,6 +23,74 @@ namespace k8s.Tests
         public void ExecCredentialUsesGeneratedJsonMetadata()
         {
             Assert.NotNull(SourceGenerationContext.Default.GetTypeInfo(typeof(ExecCredentialResponse)));
+        }
+
+        [Fact]
+        public void ConsumerMetadataSupportsCustomExecClusterExtension()
+        {
+            KubernetesJson.AddJsonOptions(options =>
+            {
+                options.TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                    options.TypeInfoResolver,
+                    ConsumerExecCredentialJsonContext.Default);
+            });
+
+            var process = KubernetesClientConfiguration.CreateRunnableExternalProcess(
+                new ExternalExecution
+                {
+                    ApiVersion = ApiVersion,
+                    Command = "test",
+                    ProvideClusterInfo = true,
+                },
+                captureStdError: null,
+                cluster: new ClusterEndpoint
+                {
+                    Server = "https://localhost",
+                    Extensions = new[]
+                    {
+                        new NamedExtension
+                        {
+                            Name = "client.authentication.k8s.io/exec",
+                            Extension = new ConsumerExecExtension { Audience = "example" },
+                        },
+                    },
+                });
+
+            var json = JsonNode.Parse(process.StartInfo.EnvironmentVariables["KUBERNETES_EXEC_INFO"]);
+            Assert.Equal("example", json?["spec"]?["cluster"]?["config"]?["audience"]?.GetValue<string>());
+        }
+
+        [Fact]
+        public void UnregisteredExecClusterExtensionReportsMissingMetadata()
+        {
+            var exception = Assert.Throws<NotSupportedException>(() =>
+                KubernetesClientConfiguration.CreateRunnableExternalProcess(
+                    new ExternalExecution
+                    {
+                        ApiVersion = ApiVersion,
+                        Command = "test",
+                        ProvideClusterInfo = true,
+                    },
+                    captureStdError: null,
+                    cluster: new ClusterEndpoint
+                    {
+                        Server = "https://localhost",
+                        Extensions = new[]
+                        {
+                            new NamedExtension
+                            {
+                                Name = "client.authentication.k8s.io/exec",
+                                Extension = new UnregisteredExecExtension { Audience = "example" },
+                            },
+                        },
+                    }));
+
+            Assert.Contains(nameof(UnregisteredExecExtension), exception.Message);
+        }
+
+        private sealed class UnregisteredExecExtension
+        {
+            public string Audience { get; set; }
         }
 
         [Fact]

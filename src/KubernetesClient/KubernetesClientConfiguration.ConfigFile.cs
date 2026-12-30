@@ -600,7 +600,22 @@ namespace k8s
                     }
                     else
                     {
-                        node["config"] = JsonSerializer.SerializeToNode(extConfig, KubeConfigExtensionJsonContext.Default.Object);
+#if NET8_0_OR_GREATER
+                        try
+                        {
+                            var typeInfo = KubernetesJson.JsonSerializerOptions.GetTypeInfo(extConfig.GetType());
+                            node["config"] = JsonSerializer.SerializeToNode(extConfig, typeInfo);
+                        }
+                        catch (NotSupportedException exception)
+                        {
+                            throw new NotSupportedException(
+                                $"JSON metadata for kubeconfig extension type '{extConfig.GetType().FullName}' is not registered. " +
+                                "Register a JsonSerializerContext with KubernetesJson.AddJsonOptions or use a supported dictionary or JsonNode value.",
+                                exception);
+                        }
+#else
+                        node["config"] = JsonSerializer.SerializeToNode(extConfig);
+#endif
                     }
                 }
             }

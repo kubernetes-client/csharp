@@ -23,6 +23,7 @@
   <ItemGroup>
     <None Include="..\KubernetesClient.Tests\assets\ca.crt" Link="assets\ca.crt" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\E2E.Aot.Tests\ConsumerExecCredentialJsonContext.cs" Link="ConsumerExecCredentialJsonContext.cs" />
+    <Compile Include="..\E2E.Aot.Tests\ConsumerExecExtension.cs" Link="ConsumerExecExtension.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">

@@ -44,7 +44,7 @@ namespace k8s.Tests
         }
 
         [Fact]
-        public void ExecClusterExtensionUsesOnlyRegisteredJsonTypes()
+        public void ExecClusterExtensionUsesRuntimeJsonMetadata()
         {
             var extension = new NamedExtension
             {
@@ -59,8 +59,12 @@ namespace k8s.Tests
                 ProvideClusterInfo = true,
             };
 
-            Assert.Throws<NotSupportedException>(() =>
-                KubernetesClientConfiguration.CreateRunnableExternalProcess(command, null, cluster));
+            var customProcess = KubernetesClientConfiguration.CreateRunnableExternalProcess(command, null, cluster);
+            var customInfo = JsonNode.Parse(customProcess.StartInfo.EnvironmentVariables["KUBERNETES_EXEC_INFO"]);
+            var customConfig = customInfo?["spec"]?["cluster"]?["config"];
+            Assert.Equal(
+                "example",
+                (customConfig?["audience"] ?? customConfig?["Audience"])?.GetValue<string>());
 
             extension.Extension = new Dictionary<string, object> { ["port"] = (short)443 };
             var process = KubernetesClientConfiguration.CreateRunnableExternalProcess(command, null, cluster);
