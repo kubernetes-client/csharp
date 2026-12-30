@@ -560,7 +560,7 @@ namespace k8s.E2E
         }
 
         [MinikubeFact]
-        public async void GenericTest()
+        public async Task GenericTest()
         {
             var namespaceParameter = "default";
             var podName = "k8scsharp-e2e-generic-pod";
