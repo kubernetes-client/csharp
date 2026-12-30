@@ -60,6 +60,7 @@ public class KubernetesJsonTests
             .Concat(entityWatchTypes)
             .Concat(new[]
             {
+                typeof(KubernetesObject),
                 typeof(Watcher<KubernetesObject>.WatchEvent),
                 typeof(LeaderElectionRecord),
                 typeof(ExecCredentialResponse),
