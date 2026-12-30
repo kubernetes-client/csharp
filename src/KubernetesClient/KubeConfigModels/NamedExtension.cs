@@ -16,7 +16,12 @@ namespace k8s.KubeConfigModels
         /// <summary>
         /// Get or sets the extension information.
         /// </summary>
+        /// <remarks>
+        /// This value is read from the kubeconfig's YAML <c>extension</c> field. When the corresponding exec
+        /// configuration enables <see cref="ExternalExecution.ProvideClusterInfo"/>, it is included in the
+        /// plugin's <c>KUBERNETES_EXEC_INFO</c> JSON.
+        /// </remarks>
         [YamlMember(Alias = "extension")]
-        public dynamic Extension { get; set; }
+        public object Extension { get; set; }
     }
 }

@@ -264,6 +264,7 @@ namespace k8s.Tests
             var caData = Convert.ToBase64String(File.ReadAllBytes(caPath));
             plugin.Exec.ProvideClusterInfo = true;
             plugin.Cluster.CertificateAuthority = caPath;
+            plugin.Cluster.DisableCompression = true;
             plugin.Cluster.Extensions = new[] { new NamedExtension { Name = "client.authentication.k8s.io/exec", Extension = new Dictionary<string, object> { { "audience", "test-audience" } } } };
             plugin.WriteConfig();
 
@@ -272,6 +273,7 @@ namespace k8s.Tests
             Assert.NotNull(cluster);
             Assert.Equal("https://localhost", cluster["server"].GetValue<string>());
             Assert.Equal(caData, cluster["certificate-authority-data"].GetValue<string>());
+            Assert.True(cluster["disable-compression"].GetValue<bool>());
             Assert.Equal("test-audience", cluster["config"]["audience"].GetValue<string>());
             File.Delete(plugin.ExecInfoPath);
             await config.TokenProvider.GetAuthenticationHeaderAsync(CancellationToken.None);
@@ -279,6 +281,7 @@ namespace k8s.Tests
             Assert.NotNull(cluster);
             Assert.Equal("https://localhost", cluster["server"].GetValue<string>());
             Assert.Equal(caData, cluster["certificate-authority-data"].GetValue<string>());
+            Assert.True(cluster["disable-compression"].GetValue<bool>());
             Assert.Equal("test-audience", cluster["config"]["audience"].GetValue<string>());
         }
 

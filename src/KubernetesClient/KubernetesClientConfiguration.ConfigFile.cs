@@ -4,6 +4,7 @@ using k8s.KubeConfigModels;
 using System.Diagnostics;
 using System.Net;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json.Nodes;
 
@@ -217,7 +218,7 @@ namespace k8s
 
             kubeconfig.Position = 0;
 
-            var k8SConfig = await KubernetesYaml.LoadFromStreamAsync<K8SConfiguration>(kubeconfig).ConfigureAwait(false);
+            var k8SConfig = await KubeConfigYaml.LoadFromStreamAsync(kubeconfig).ConfigureAwait(false);
             var k8SConfiguration = GetKubernetesClientConfiguration(currentContext, masterUrl, k8SConfig, execCredentialPluginPolicy);
 
             return k8SConfiguration;
@@ -330,6 +331,7 @@ namespace k8s
 
             Host = clusterDetails.ClusterEndpoint.Server;
             SkipTlsVerify = clusterDetails.ClusterEndpoint.SkipTlsVerify;
+            DisableCompression = clusterDetails.ClusterEndpoint.DisableCompression;
             TlsServerName = clusterDetails.ClusterEndpoint.TlsServerName;
 
             if (!Uri.TryCreate(Host, UriKind.Absolute, out var uri))
@@ -362,8 +364,7 @@ namespace k8s
                 if (!string.IsNullOrEmpty(clusterDetails.ClusterEndpoint.CertificateAuthorityData))
                 {
                     CertificateAuthorityData = clusterDetails.ClusterEndpoint.CertificateAuthorityData;
-                    var pemText = Encoding.UTF8.GetString(Convert.FromBase64String(CertificateAuthorityData));
-                    SslCaCerts = CertUtils.LoadFromPemText(pemText);
+                    SslCaCerts = LoadCertificateAuthority(Convert.FromBase64String(CertificateAuthorityData));
                 }
                 else if (!string.IsNullOrEmpty(clusterDetails.ClusterEndpoint.CertificateAuthority))
                 {
@@ -376,10 +377,24 @@ namespace k8s
                     }
 
                     CertificateAuthorityData = Convert.ToBase64String(caBytes);
-                    var pemText = Encoding.UTF8.GetString(caBytes);
-                    SslCaCerts = CertUtils.LoadFromPemText(pemText);
+                    SslCaCerts = LoadCertificateAuthority(caBytes);
                 }
             }
+        }
+
+        private static X509Certificate2Collection LoadCertificateAuthority(byte[] data)
+        {
+            var text = Encoding.UTF8.GetString(data);
+            if (text.IndexOf("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal) >= 0)
+            {
+                return CertUtils.LoadFromPemText(text);
+            }
+
+#if NET9_0_OR_GREATER
+            return new X509Certificate2Collection(X509CertificateLoader.LoadCertificate(data));
+#else
+            return new X509Certificate2Collection(new X509Certificate2(data));
+#endif
         }
 
         private void SetUserDetails(K8SConfiguration k8SConfig, Context activeContext)
@@ -501,6 +516,7 @@ namespace k8s
                     {
                         Server = this.Host,
                         SkipTlsVerify = this.SkipTlsVerify,
+                        DisableCompression = this.DisableCompression,
                         TlsServerName = this.TlsServerName,
                         CertificateAuthorityData = this.CertificateAuthorityData,
                         Extensions = rawCluster?.Extensions,
@@ -556,6 +572,11 @@ namespace k8s
                 node["insecure-skip-tls-verify"] = true;
             }
 
+            if (cluster.DisableCompression)
+            {
+                node["disable-compression"] = true;
+            }
+
             if (!string.IsNullOrEmpty(cluster.CertificateAuthorityData))
             {
                 node["certificate-authority-data"] = cluster.CertificateAuthorityData;
@@ -573,7 +594,29 @@ namespace k8s
                 object extConfig = execExtension.Extension;
                 if (extConfig != null)
                 {
-                    node["config"] = JsonSerializer.SerializeToNode(extConfig);
+                    if (extConfig is JsonNode jsonNode)
+                    {
+                        node["config"] = jsonNode.DeepClone();
+                    }
+                    else
+                    {
+#if NET8_0_OR_GREATER
+                        try
+                        {
+                            var typeInfo = KubernetesJson.JsonSerializerOptions.GetTypeInfo(extConfig.GetType());
+                            node["config"] = JsonSerializer.SerializeToNode(extConfig, typeInfo);
+                        }
+                        catch (NotSupportedException exception)
+                        {
+                            throw new NotSupportedException(
+                                $"JSON metadata for kubeconfig extension type '{extConfig.GetType().FullName}' is not registered. " +
+                                "Register a JsonSerializerContext with KubernetesJson.AddJsonOptions or use a supported dictionary or JsonNode value.",
+                                exception);
+                        }
+#else
+                        node["config"] = JsonSerializer.SerializeToNode(extConfig);
+#endif
+                    }
                 }
             }
 
@@ -716,20 +759,17 @@ namespace k8s
                 }
 
                 // Force flush the output buffer to avoid case of missing data
-                if (ExecTimeout != Timeout.InfiniteTimeSpan)
-                {
-                    process.WaitForExit();
-                }
+                process.WaitForExit();
 
                 var responseObject = KubernetesJson.Deserialize<ExecCredentialResponse>(output.ToString());
 
                 if (responseObject == null || responseObject.ApiVersion != config.ApiVersion)
                 {
                     throw new KubeConfigException(
-                        $"external exec failed because api version {responseObject.ApiVersion} does not match {config.ApiVersion}");
+                        $"external exec failed because api version {responseObject?.ApiVersion} does not match {config.ApiVersion}");
                 }
 
-                if (responseObject.Status.IsValid())
+                if (responseObject.Status?.IsValid() == true)
                 {
                     return responseObject;
                 }
@@ -798,7 +838,7 @@ namespace k8s
 
             using (var stream = kubeconfig.OpenRead())
             {
-                var config = await KubernetesYaml.LoadFromStreamAsync<K8SConfiguration>(stream).ConfigureAwait(false);
+                var config = await KubeConfigYaml.LoadFromStreamAsync(stream).ConfigureAwait(false);
 
                 if (useRelativePaths)
                 {
@@ -828,7 +868,7 @@ namespace k8s
         /// <returns>Instance of the <see cref="K8SConfiguration"/> class</returns>
         public static async Task<K8SConfiguration> LoadKubeConfigAsync(Stream kubeconfigStream)
         {
-            return await KubernetesYaml.LoadFromStreamAsync<K8SConfiguration>(kubeconfigStream).ConfigureAwait(false);
+            return await KubeConfigYaml.LoadFromStreamAsync(kubeconfigStream).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -945,9 +985,15 @@ namespace k8s
             // Note, Clusters, Contexts, and Extensions are map-like in config despite being represented as a list here:
             // https://github.com/kubernetes/client-go/blob/ede92e0fe62deed512d9ceb8bf4186db9f3776ff/tools/clientcmd/api/types.go#L238
             basek8SConfig.Extensions = MergeLists(basek8SConfig.Extensions, mergek8SConfig.Extensions, (s) => s.Name);
+#if K8S_AOT
+            basek8SConfig.Clusters = MergeLists(basek8SConfig.Clusters, mergek8SConfig.Clusters, (s) => s.Name).ToList();
+            basek8SConfig.Users = MergeLists(basek8SConfig.Users, mergek8SConfig.Users, (s) => s.Name).ToList();
+            basek8SConfig.Contexts = MergeLists(basek8SConfig.Contexts, mergek8SConfig.Contexts, (s) => s.Name).ToList();
+#else
             basek8SConfig.Clusters = MergeLists(basek8SConfig.Clusters, mergek8SConfig.Clusters, (s) => s.Name);
             basek8SConfig.Users = MergeLists(basek8SConfig.Users, mergek8SConfig.Users, (s) => s.Name);
             basek8SConfig.Contexts = MergeLists(basek8SConfig.Contexts, mergek8SConfig.Contexts, (s) => s.Name);
+#endif
         }
 
         private static IEnumerable<T> MergeLists<T>(IEnumerable<T> baseList, IEnumerable<T> mergeList,

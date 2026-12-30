@@ -5,6 +5,7 @@ namespace k8s.KubeConfigModels
     /// <summary>
     /// Relates nicknames to context information.
     /// </summary>
+    [YamlSerializable]
     public class Context
     {
         /// <summary>

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
     <RootNamespace>k8s.E2E</RootNamespace>
     <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
   </PropertyGroup>
@@ -13,7 +14,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
 
     <PackageReference Include="Nito.AsyncEx.Coordination" />
-    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -25,7 +26,4 @@
     <ProjectReference Include="..\SkipTestLogger\SkipTestLogger.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    
-  </ItemGroup>
 </Project>

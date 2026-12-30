@@ -60,6 +60,7 @@
     <Compile Include="..\KubernetesClient\KubeConfigModels\ExecCredentialResponse.cs" />
     <Compile Include="..\KubernetesClient\KubeConfigModels\ExternalExecution.cs" />
     <Compile Include="..\KubernetesClient\KubeConfigModels\K8SConfiguration.cs" />
+    <Compile Include="..\KubernetesClient\KubeConfigModels\KubeConfigExtensionJsonContext.cs" />
     <Compile Include="..\KubernetesClient\KubeConfigModels\NamedExtension.cs" />
     <Compile Include="..\KubernetesClient\KubeConfigModels\User.cs" />
     <Compile Include="..\KubernetesClient\KubeConfigModels\UserCredentials.cs" />
@@ -87,6 +88,7 @@
     <Compile Include="..\KubernetesClient\Kubernetes.ConfigInit.cs" />
     <Compile Include="..\KubernetesClient\Kubernetes.cs" />
     <Compile Include="..\KubernetesClient\KubernetesClientConfiguration.ConfigFile.cs" />
+    <Compile Include="..\KubernetesClient\KubeConfigYaml.cs" />
     <Compile Include="..\KubernetesClient\KubernetesClientConfiguration.InCluster.cs" />
     <Compile Include="..\KubernetesClient\KubernetesClientConfiguration.cs" />
     <Compile Include="..\KubernetesClient\ExecCredentialPluginPolicy.cs" />

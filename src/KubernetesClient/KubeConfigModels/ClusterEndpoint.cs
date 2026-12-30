@@ -5,6 +5,7 @@ namespace k8s.KubeConfigModels
     /// <summary>
     /// Contains information about how to communicate with a kubernetes cluster
     /// </summary>
+    [YamlSerializable]
     public class ClusterEndpoint
     {
         /// <summary>
@@ -37,6 +38,12 @@ namespace k8s.KubeConfigModels
         /// </summary>
         [YamlMember(Alias = "insecure-skip-tls-verify", ApplyNamingConventions = false)]
         public bool SkipTlsVerify { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether to disable server response compression.
+        /// </summary>
+        [YamlMember(Alias = "disable-compression", ApplyNamingConventions = false)]
+        public bool DisableCompression { get; set; }
 
         /// <summary>
         /// Gets or sets additional information. This is useful for extenders so that reads and writes don't clobber unknown fields.

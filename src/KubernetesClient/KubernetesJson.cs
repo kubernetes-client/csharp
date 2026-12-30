@@ -9,8 +9,15 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace k8s
 {
-    public static class KubernetesJson
+    public static partial class KubernetesJson
     {
+        internal const string FractionalSecondsPattern = @"\.\d+";
+
+#if NET8_0_OR_GREATER
+        [GeneratedRegex(FractionalSecondsPattern)]
+        private static partial Regex FractionalSecondsRegex();
+#endif
+
         internal static readonly JsonSerializerOptions JsonSerializerOptions = new JsonSerializerOptions();
 
         public sealed class Iso8601TimeSpanConverter : JsonConverter<TimeSpan>
@@ -53,7 +60,11 @@ namespace k8s
 
                 // Try RFC3339NanoLenient by trimming 1-9 digits to 7 digits
                 var originalstr = str;
-                str = Regex.Replace(str, @"\.\d+", m => (m.Value + "000000000").Substring(0, 7 + 1)); // 7 digits + 1 for the dot
+#if NET8_0_OR_GREATER
+                str = FractionalSecondsRegex().Replace(str, m => (m.Value + "000000000").Substring(0, 7 + 1)); // 7 digits + 1 for the dot
+#else
+                str = Regex.Replace(str, FractionalSecondsPattern, m => (m.Value + "000000000").Substring(0, 7 + 1)); // 7 digits + 1 for the dot
+#endif
                 if (DateTimeOffset.TryParseExact(str, NanoFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out result))
                 {
                     return result;
@@ -102,11 +113,18 @@ namespace k8s
         {
 #if K8S_AOT
             // Uses Source Generated IJsonTypeInfoResolver
-            JsonSerializerOptions.TypeInfoResolver = SourceGenerationContext.Default;
+            JsonSerializerOptions.TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                SourceGenerationContext.Default,
+                SupplementalSourceGenerationContext.Default,
+                KubeConfigModels.KubeConfigExtensionJsonContext.Default);
 #else
 #if NET8_0_OR_GREATER
             // Uses Source Generated IJsonTypeInfoResolver when available and falls back to reflection
-            JsonSerializerOptions.TypeInfoResolver = JsonTypeInfoResolver.Combine(SourceGenerationContext.Default, new DefaultJsonTypeInfoResolver());
+            JsonSerializerOptions.TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                SourceGenerationContext.Default,
+                SupplementalSourceGenerationContext.Default,
+                KubeConfigModels.KubeConfigExtensionJsonContext.Default,
+                new DefaultJsonTypeInfoResolver());
 #endif
             JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
 #endif

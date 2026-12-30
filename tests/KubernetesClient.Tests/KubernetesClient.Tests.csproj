@@ -33,6 +33,10 @@
   <ItemGroup>
     <None Include="assets/*" CopyToOutputDirectory="Always" />
     <Compile Include="..\KubernetesClient.Classic.Tests\WatcherCompatibilityTests.cs" Link="WatcherCompatibilityTests.cs" />
+    <Compile Include="..\E2E.Aot.Tests\ExecPluginParityTests.cs" Link="ExecPluginParityTests.cs" />
+    <Compile Include="..\E2E.Aot.Tests\ConsumerExecCredentialJsonContext.cs" Link="ConsumerExecCredentialJsonContext.cs" />
+    <Compile Include="..\E2E.Aot.Tests\ConsumerExecExtension.cs" Link="ConsumerExecExtension.cs" />
+    <Compile Include="..\KubernetesClient.Classic.Tests\CompressionTests.cs" Link="CompressionTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

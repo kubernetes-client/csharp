@@ -1,5 +1,11 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using k8s.KubeConfigModels;
+using k8s.LeaderElection;
 using Xunit;
 using k8s.Models;
 
@@ -24,6 +30,68 @@ public class KubernetesJsonTests
         public DateTime Rfc3339nanolenient9 { get; set; }
     }
 
+    private class CustomPatch : KubernetesObject
+    {
+        public string Spec { get; set; }
+    }
+
+    [Fact]
+    public void BuiltInTypesHaveGeneratedJsonMetadata()
+    {
+        var resolver = JsonTypeInfoResolver.Combine(
+            SourceGenerationContext.Default,
+            SupplementalSourceGenerationContext.Default,
+            KubeConfigExtensionJsonContext.Default,
+            StatusSourceGenerationContext.Default);
+        var options = new JsonSerializerOptions { TypeInfoResolver = resolver };
+        var modelTypes = typeof(KubernetesObject).Assembly
+            .GetExportedTypes()
+            .Where(type =>
+                type.Namespace == typeof(V1Pod).Namespace &&
+                (type.IsClass || type.IsValueType) &&
+                !type.IsAbstract &&
+                !type.ContainsGenericParameters &&
+                !type.Name.EndsWith("Converter", StringComparison.Ordinal) &&
+                !type.Name.EndsWith("Attribute", StringComparison.Ordinal))
+            .ToArray();
+        var entityWatchTypes = modelTypes
+            .Where(type => type.GetCustomAttribute<KubernetesEntityAttribute>(false) != null)
+            .Select(type => typeof(Watcher<>.WatchEvent).MakeGenericType(type));
+        var builtInTypes = modelTypes
+            .Concat(entityWatchTypes)
+            .Concat(new[]
+            {
+                typeof(KubernetesObject),
+                typeof(Watcher<KubernetesObject>.WatchEvent),
+                typeof(LeaderElectionRecord),
+                typeof(ExecCredentialResponse),
+            });
+
+        foreach (var type in builtInTypes.Distinct())
+        {
+            Assert.True(options.GetTypeInfo(type) != null, $"Missing generated JSON metadata for {type.FullName}");
+        }
+    }
+
+    [Fact]
+    public void V1PatchSerializesCustomKubernetesObject()
+    {
+        var patch = new V1Patch(
+            new CustomPatch { Spec = "changed" },
+            V1Patch.PatchType.MergePatch);
+
+        var json = KubernetesJson.Serialize(patch);
+
+        Assert.Equal("{\"spec\":\"changed\"}", json);
+    }
+
+    [Fact]
+    public void RegularKubeconfigCollectionsRemainEnumerable()
+    {
+        Assert.Equal(typeof(IEnumerable<Context>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Contexts)).PropertyType);
+        Assert.Equal(typeof(IEnumerable<Cluster>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Clusters)).PropertyType);
+        Assert.Equal(typeof(IEnumerable<User>), typeof(K8SConfiguration).GetProperty(nameof(K8SConfiguration.Users)).PropertyType);
+    }
 
     [Fact]
     public void RFC3339()

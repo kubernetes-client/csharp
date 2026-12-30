@@ -16,7 +16,9 @@ namespace k8s.E2E
     [Collection(nameof(Onebyone))]
     public class MinikubeTests
     {
-        [MinikubeFact]
+        public static bool HasMinikube => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("K8S_E2E_MINIKUBE"));
+
+        [Fact(Skip = "K8S_E2E_MINIKUBE not set", SkipUnless = nameof(HasMinikube))]
         public void SimpleTest()
         {
             var namespaceParameter = "default";
@@ -67,7 +69,7 @@ namespace k8s.E2E
             }
         }
 
-        [MinikubeFact]
+        [Fact(Skip = "K8S_E2E_MINIKUBE not set", SkipUnless = nameof(HasMinikube))]
         public async Task LogStreamTestAsync()
         {
             var namespaceParameter = "default";
@@ -166,7 +168,7 @@ namespace k8s.E2E
             }
         }
 
-        [MinikubeFact]
+        [Fact(Skip = "K8S_E2E_MINIKUBE not set", SkipUnless = nameof(HasMinikube))]
         public async Task DatetimeFieldTest()
         {
             using var kubernetes = CreateClient();
@@ -201,7 +203,7 @@ namespace k8s.E2E
             ).ConfigureAwait(false);
         }
 
-        [MinikubeFact]
+        [Fact(Skip = "K8S_E2E_MINIKUBE not set", SkipUnless = nameof(HasMinikube))]
         public async Task CopyToPodTestAsync()
         {
             var namespaceParameter = "default";
@@ -377,7 +379,7 @@ namespace k8s.E2E
         }
 
 
-        [MinikubeFact]
+        [Fact(Skip = "K8S_E2E_MINIKUBE not set", SkipUnless = nameof(HasMinikube))]
         public async Task VersionTestAsync()
         {
             using var client = CreateClient();

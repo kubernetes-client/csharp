@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <PublishAot>true</PublishAot>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
     <RootNamespace>k8s.E2E</RootNamespace>
     <TargetFrameworks>net10.0</TargetFrameworks>
   </PropertyGroup>
@@ -13,7 +16,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
 
     <PackageReference Include="Nito.AsyncEx.Coordination" />
-    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.v3.aot.mtp-off" />
     <PackageReference Include="xunit.runner.visualstudio">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -29,7 +32,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\E2E.Tests\MinikubeFactAttribute.cs" />
     <Compile Include="..\E2E.Tests\Onebyone.cs" />
+    <None Include="..\KubernetesClient.Tests\assets\ca.crt" Link="assets\ca.crt" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\KubernetesClient.Classic.Tests\CompressionTests.cs" Link="CompressionTests.cs" />
   </ItemGroup>
 </Project>
