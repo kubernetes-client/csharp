@@ -53,31 +53,40 @@ namespace k8s.Tests
         }
 
         [Fact]
-        public void UnregisteredExecClusterExtensionReportsMissingMetadata()
+        public void UnregisteredExecClusterExtensionBehaviorMatchesJsonMode()
         {
-            var exception = Assert.Throws<NotSupportedException>(() =>
-                KubernetesClientConfiguration.CreateRunnableExternalProcess(
-                    new ExternalExecution
+            var command = new ExternalExecution
+            {
+                ApiVersion = ApiVersion,
+                Command = "test",
+                ProvideClusterInfo = true,
+            };
+            var cluster = new ClusterEndpoint
+            {
+                Server = "https://localhost",
+                Extensions = new[]
+                {
+                    new NamedExtension
                     {
-                        ApiVersion = ApiVersion,
-                        Command = "test",
-                        ProvideClusterInfo = true,
+                        Name = "client.authentication.k8s.io/exec",
+                        Extension = new UnregisteredExecExtension { Audience = "example" },
                     },
-                    captureStdError: null,
-                    cluster: new ClusterEndpoint
-                    {
-                        Server = "https://localhost",
-                        Extensions = new[]
-                        {
-                            new NamedExtension
-                            {
-                                Name = "client.authentication.k8s.io/exec",
-                                Extension = new UnregisteredExecExtension { Audience = "example" },
-                            },
-                        },
-                    }));
+                },
+            };
 
-            Assert.Contains(nameof(UnregisteredExecExtension), exception.Message);
+            if (JsonSerializer.IsReflectionEnabledByDefault)
+            {
+                var process = KubernetesClientConfiguration.CreateRunnableExternalProcess(command, null, cluster);
+                var json = JsonNode.Parse(process.StartInfo.EnvironmentVariables["KUBERNETES_EXEC_INFO"]);
+                var config = json?["spec"]?["cluster"]?["config"];
+                Assert.Equal("example", (config?["audience"] ?? config?["Audience"])?.GetValue<string>());
+            }
+            else
+            {
+                var exception = Assert.Throws<NotSupportedException>(() =>
+                    KubernetesClientConfiguration.CreateRunnableExternalProcess(command, null, cluster));
+                Assert.Contains(nameof(UnregisteredExecExtension), exception.Message);
+            }
         }
 
         private sealed class UnregisteredExecExtension
@@ -139,7 +148,7 @@ namespace k8s.Tests
         [Theory(DisableDiscoveryEnumeration = true)]
         [InlineData(false)]
         [InlineData(true)]
-        public void ProgrammaticUnregisteredExtensionIsRejected(bool nested)
+        public void ProgrammaticUnregisteredExtensionBehaviorMatchesJsonMode(bool nested)
         {
             object unregistered = new { Audience = "example" };
             var cluster = new ClusterEndpoint
@@ -158,8 +167,19 @@ namespace k8s.Tests
             };
             var command = new ExternalExecution { ApiVersion = ApiVersion, Command = "test", ProvideClusterInfo = true };
 
-            Assert.Throws<NotSupportedException>(() =>
-                KubernetesClientConfiguration.CreateRunnableExternalProcess(command, null, cluster));
+            if (JsonSerializer.IsReflectionEnabledByDefault)
+            {
+                var process = KubernetesClientConfiguration.CreateRunnableExternalProcess(command, null, cluster);
+                var json = JsonNode.Parse(process.StartInfo.EnvironmentVariables["KUBERNETES_EXEC_INFO"]);
+                var config = json?["spec"]?["cluster"]?["config"];
+                var value = nested ? config?["nested"] : config;
+                Assert.Equal("example", (value?["audience"] ?? value?["Audience"])?.GetValue<string>());
+            }
+            else
+            {
+                Assert.Throws<NotSupportedException>(() =>
+                    KubernetesClientConfiguration.CreateRunnableExternalProcess(command, null, cluster));
+            }
         }
 
         [Fact]
