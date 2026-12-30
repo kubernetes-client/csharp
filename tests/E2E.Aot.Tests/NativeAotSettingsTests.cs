@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -85,12 +86,33 @@ namespace k8s.Tests
         {
             var context = new ConsumerYamlContext();
             var yaml = KubernetesYaml.Serialize(
-                new ConsumerResource { Name = "custom" },
+                new ConsumerResource
+                {
+                    Metadata = new V1ObjectMeta
+                    {
+                        Name = "custom-metadata",
+                        ManagedFields = new[]
+                        {
+                            new V1ManagedFieldsEntry
+                            {
+                                FieldsV1 = new Dictionary<string, object>
+                                {
+                                    ["f:spec"] = new Dictionary<string, object>(),
+                                },
+                            },
+                        },
+                    },
+                    Spec = new ConsumerResource.SpecDetails { DesiredName = "custom" },
+                    Status = new ConsumerResource.StatusDetails { Phase = "Ready" },
+                },
                 context);
 
             var resource = KubernetesYaml.Deserialize<ConsumerResource>(yaml, context);
 
-            Assert.Equal("custom", resource.Name);
+            Assert.Equal("custom-metadata", resource.Metadata.Name);
+            Assert.NotNull(resource.Metadata.ManagedFields[0].FieldsV1);
+            Assert.Equal("custom", resource.Spec.DesiredName);
+            Assert.Equal("Ready", resource.Status.Phase);
         }
 
         private sealed class UnsupportedPatch : KubernetesObject
