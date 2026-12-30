@@ -330,6 +330,7 @@ namespace k8s
 
             Host = clusterDetails.ClusterEndpoint.Server;
             SkipTlsVerify = clusterDetails.ClusterEndpoint.SkipTlsVerify;
+            DisableCompression = clusterDetails.ClusterEndpoint.DisableCompression;
             TlsServerName = clusterDetails.ClusterEndpoint.TlsServerName;
 
             if (!Uri.TryCreate(Host, UriKind.Absolute, out var uri))
@@ -501,6 +502,7 @@ namespace k8s
                     {
                         Server = this.Host,
                         SkipTlsVerify = this.SkipTlsVerify,
+                        DisableCompression = this.DisableCompression,
                         TlsServerName = this.TlsServerName,
                         CertificateAuthorityData = this.CertificateAuthorityData,
                         Extensions = rawCluster?.Extensions,
@@ -554,6 +556,11 @@ namespace k8s
             if (cluster.SkipTlsVerify)
             {
                 node["insecure-skip-tls-verify"] = true;
+            }
+
+            if (cluster.DisableCompression)
+            {
+                node["disable-compression"] = true;
             }
 
             if (!string.IsNullOrEmpty(cluster.CertificateAuthorityData))

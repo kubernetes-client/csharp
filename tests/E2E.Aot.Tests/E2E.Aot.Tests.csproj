@@ -31,5 +31,6 @@
   <ItemGroup>
     <Compile Include="..\E2E.Tests\MinikubeFactAttribute.cs" />
     <Compile Include="..\E2E.Tests\Onebyone.cs" />
+    <Compile Include="..\KubernetesClient.Classic.Tests\CompressionTests.cs" Link="CompressionTests.cs" />
   </ItemGroup>
 </Project>

@@ -57,6 +57,11 @@ namespace k8s
         public bool SkipTlsVerify { get; set; }
 
         /// <summary>
+        ///     Gets or sets whether to disable server response compression. Compression is enabled by default.
+        /// </summary>
+        public bool DisableCompression { get; set; }
+
+        /// <summary>
         ///     Option to override the TLS server name
         /// </summary>
         public string TlsServerName { get; set; }

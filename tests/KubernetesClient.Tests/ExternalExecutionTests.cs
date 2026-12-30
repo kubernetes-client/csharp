@@ -37,6 +37,7 @@ namespace k8s.Tests
                 Server = "https://my-cluster.example.com:6443",
                 CertificateAuthorityData = "LS0tLS1CRUdJTi0t",
                 SkipTlsVerify = true,
+                DisableCompression = true,
                 TlsServerName = "my-cluster.example.com",
                 Extensions = new List<NamedExtension>
                 {
@@ -53,6 +54,7 @@ namespace k8s.Tests
             Assert.NotNull(result);
             Assert.Equal("https://my-cluster.example.com:6443", result["server"]?.GetValue<string>());
             Assert.True(result["insecure-skip-tls-verify"]?.GetValue<bool>());
+            Assert.True(result["disable-compression"]?.GetValue<bool>());
             Assert.Equal("LS0tLS1CRUdJTi0t", result["certificate-authority-data"]?.GetValue<string>());
             Assert.Equal("my-cluster.example.com", result["tls-server-name"]?.GetValue<string>());
             Assert.Equal("06e3fbd18de8", result["config"]?["audience"]?.GetValue<string>());
@@ -71,6 +73,7 @@ namespace k8s.Tests
             Assert.NotNull(result);
             Assert.Equal("https://my-cluster.example.com", result["server"]?.GetValue<string>());
             Assert.False(result.AsObject().ContainsKey("insecure-skip-tls-verify"));
+            Assert.False(result.AsObject().ContainsKey("disable-compression"));
             Assert.False(result.AsObject().ContainsKey("certificate-authority-data"));
             Assert.False(result.AsObject().ContainsKey("tls-server-name"));
             Assert.False(result.AsObject().ContainsKey("config"));

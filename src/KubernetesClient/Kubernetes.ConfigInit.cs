@@ -1,5 +1,6 @@
 using k8s.Authentication;
 using k8s.Exceptions;
+using System.Net;
 using System.Net.Http;
 using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
@@ -147,6 +148,9 @@ namespace k8s
 #else
             FirstMessageHandler = HttpClientHandler = new HttpClientHandler();
 #endif
+            HttpClientHandler.AutomaticDecompression = config.DisableCompression
+                ? DecompressionMethods.None
+                : DecompressionMethods.GZip;
             config.FirstMessageHandlerSetup?.Invoke(HttpClientHandler);
 
             if (handlers != null)

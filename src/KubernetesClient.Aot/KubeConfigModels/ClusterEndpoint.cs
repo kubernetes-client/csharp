@@ -38,5 +38,11 @@ namespace k8s.KubeConfigModels
         /// </summary>
         [YamlMember(Alias = "insecure-skip-tls-verify", ApplyNamingConventions = false)]
         public bool SkipTlsVerify { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether to disable server response compression.
+        /// </summary>
+        [YamlMember(Alias = "disable-compression", ApplyNamingConventions = false)]
+        public bool DisableCompression { get; set; }
     }
 }
