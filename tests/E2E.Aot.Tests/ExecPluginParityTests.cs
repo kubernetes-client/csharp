@@ -10,7 +10,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 using Xunit;
 
 namespace k8s.Tests
@@ -28,13 +27,6 @@ namespace k8s.Tests
         [Fact]
         public void ConsumerMetadataSupportsCustomExecClusterExtension()
         {
-            KubernetesJson.AddJsonOptions(options =>
-            {
-                options.TypeInfoResolver = JsonTypeInfoResolver.Combine(
-                    options.TypeInfoResolver,
-                    ConsumerExecCredentialJsonContext.Default);
-            });
-
             var process = KubernetesClientConfiguration.CreateRunnableExternalProcess(
                 new ExternalExecution
                 {
