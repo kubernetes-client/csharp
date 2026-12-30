@@ -24,6 +24,22 @@ public class KubernetesJsonTests
         public DateTime Rfc3339nanolenient9 { get; set; }
     }
 
+    private class CustomPatch : KubernetesObject
+    {
+        public string Spec { get; set; }
+    }
+
+    [Fact]
+    public void V1PatchSerializesCustomKubernetesObject()
+    {
+        var patch = new V1Patch(
+            new CustomPatch { Spec = "changed" },
+            V1Patch.PatchType.MergePatch);
+
+        var json = KubernetesJson.Serialize(patch);
+
+        Assert.Equal("{\"spec\":\"changed\"}", json);
+    }
 
     [Fact]
     public void RFC3339()
