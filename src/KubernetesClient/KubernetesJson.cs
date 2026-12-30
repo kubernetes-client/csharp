@@ -115,14 +115,14 @@ namespace k8s
             // Uses Source Generated IJsonTypeInfoResolver
             JsonSerializerOptions.TypeInfoResolver = JsonTypeInfoResolver.Combine(
                 SourceGenerationContext.Default,
-                MetricsSourceGenerationContext.Default,
+                SupplementalSourceGenerationContext.Default,
                 KubeConfigModels.KubeConfigExtensionJsonContext.Default);
 #else
 #if NET8_0_OR_GREATER
             // Uses Source Generated IJsonTypeInfoResolver when available and falls back to reflection
             JsonSerializerOptions.TypeInfoResolver = JsonTypeInfoResolver.Combine(
                 SourceGenerationContext.Default,
-                MetricsSourceGenerationContext.Default,
+                SupplementalSourceGenerationContext.Default,
                 KubeConfigModels.KubeConfigExtensionJsonContext.Default,
                 new DefaultJsonTypeInfoResolver());
 #endif

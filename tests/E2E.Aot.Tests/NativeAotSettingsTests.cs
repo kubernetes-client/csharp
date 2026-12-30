@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using k8s.KubeConfigModels;
+using k8s.LeaderElection;
 using k8s.Models;
 using Xunit;
 
@@ -15,6 +16,13 @@ namespace k8s.Tests
         public void JsonReflectionIsDisabled()
         {
             Assert.False(JsonSerializer.IsReflectionEnabledByDefault);
+        }
+
+        [Fact]
+        public void UnregisteredJsonTypeThrowsWithoutReflectionFallback()
+        {
+            Assert.Throws<NotSupportedException>(() =>
+                KubernetesJson.Serialize(new UnregisteredJsonType()));
         }
 
         [Fact]
@@ -39,6 +47,18 @@ namespace k8s.Tests
 
             Assert.Equal("metrics.k8s.io/v1beta1", metrics.ApiVersion);
             Assert.Empty(metrics.Items);
+        }
+
+        [Fact]
+        public void LeaderElectionRecordHasGeneratedMetadata()
+        {
+            var json = KubernetesJson.Serialize(new LeaderElectionRecord
+            {
+                HolderIdentity = "instance-1",
+                LeaseDurationSeconds = 15,
+            });
+
+            Assert.Contains("\"holderIdentity\":\"instance-1\"", json);
         }
 
         [Fact]
@@ -117,6 +137,11 @@ namespace k8s.Tests
 
         private sealed class UnsupportedPatch : KubernetesObject
         {
+        }
+
+        private sealed class UnregisteredJsonType
+        {
+            public string Value { get; set; }
         }
     }
 }

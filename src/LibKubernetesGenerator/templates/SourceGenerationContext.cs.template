@@ -7,7 +7,6 @@ namespace k8s
 {
     [JsonSerializable(typeof(KubeConfigModels.ExecCredentialResponse))]
     [JsonSerializable(typeof(Watcher<KubernetesObject>.WatchEvent))]
-    [JsonSerializable(typeof(Watcher<V1Status>.WatchEvent))]
     {{ for definition in definitions }}
     [JsonSerializable(typeof({{ GetClassName definition }}))]
     [JsonSerializable(typeof(Watcher<{{ GetClassName definition }}>.WatchEvent))]
