@@ -1,12 +1,15 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0
+FROM mcr.microsoft.com/devcontainers/dotnet:3-10.0-noble
 
-# Install .NET 8 and .NET 9 SDKs side-by-side so the container supports net8.0, net9.0 and net10.0 builds.
+# The .NET 10 SDK builds both targets; net9.0 tests also need the ASP.NET Core runtime.
+COPY --from=mcr.microsoft.com/dotnet/aspnet:9.0-noble /usr/share/dotnet/shared/ /usr/share/dotnet/shared/
+COPY --from=registry.k8s.io/kubectl:v1.32.2 /bin/kubectl /usr/local/bin/kubectl
+
+ARG KIND_VERSION=v0.27.0
 RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends curl ca-certificates; \
-    rm -rf /var/lib/apt/lists/*; \
-    curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh; \
-    chmod +x /tmp/dotnet-install.sh; \
-    /tmp/dotnet-install.sh --channel 9.0 --quality ga --install-dir /usr/share/dotnet --skip-non-versioned-files; \
-    /tmp/dotnet-install.sh --channel 8.0 --quality ga --install-dir /usr/share/dotnet --skip-non-versioned-files; \
-    rm -f /tmp/dotnet-install.sh
+    cd /tmp; \
+    binary="kind-linux-$(dpkg --print-architecture)"; \
+    url="https://kind.sigs.k8s.io/dl/${KIND_VERSION}/${binary}"; \
+    curl -fsSL "$url" -o "$binary"; \
+    curl -fsSL "$url.sha256sum" | sha256sum -c -; \
+    install -m 0755 "$binary" /usr/local/bin/kind; \
+    rm "$binary"

@@ -159,13 +159,44 @@ The project uses [XUnit](https://github.com/xunit/xunit) as unit testing framewo
 The main client test suite uses xUnit v3; the other test projects use xUnit v2.
 VSTest integration is retained for the existing `dotnet test` and CI coverage commands.
 
-To run the tests:
+Run `dotnet test kubernetes-client.proj` from the repository root. Real-cluster
+tests are skipped by default. For a quick client unit test run:
 
 ```bash
-cd csharp\tests
-dotnet restore
-dotnet test
+dotnet test tests/KubernetesClient.Tests -f net10.0
 ```
+
+### Local Kubernetes E2E
+
+Open the repository in a [Dev Container](https://containers.dev/) on a Docker
+host that permits privileged containers. It restores the projects, keeps build
+outputs separate from the host's `bin` and `obj` directories, and runs its own
+Docker daemon without mounting the host Docker socket or kubeconfig.
+For a headless run with the [Dev Container CLI](https://github.com/devcontainers/cli):
+
+```bash
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . bash .devcontainer/e2e.sh
+```
+
+Inside the container, or on Linux/WSL with Bash, Docker, kind, kubectl, the
+.NET 10.0.4xx SDK (Roslyn 5.9) and the .NET 9 runtime, run:
+
+```bash
+bash .devcontainer/e2e.sh                         # .NET 10 pod and node smoke tests
+bash .devcontainer/e2e.sh net9.0 'FullyQualifiedName~PatchTest'
+bash .devcontainer/e2e.sh aot 'FullyQualifiedName~VersionTestAsync'
+bash .devcontainer/e2e.sh full                    # .NET 9, .NET 10 and AOT, sequentially
+```
+
+Each run creates a fresh single-node kind cluster with a temporary kubeconfig,
+prints pods and events on failure, and deletes the cluster on exit. Skipped
+tests and filters that match nothing fail the run. The full suite needs access
+to pull workload images; the .NET Framework 4.8 Classic suite is Windows-only.
+Do not set `K8S_E2E_MINIKUBE` globally: the tests modify the default namespace
+and cordon nodes. If kubelet reports `inotify_init: too many open files`, stop
+other local test clusters before retrying. Docker containers share the host's
+inotify limits.
 
 # Update the API model
 
