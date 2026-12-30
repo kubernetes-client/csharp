@@ -102,11 +102,16 @@ namespace k8s
         {
 #if K8S_AOT
             // Uses Source Generated IJsonTypeInfoResolver
-            JsonSerializerOptions.TypeInfoResolver = SourceGenerationContext.Default;
+            JsonSerializerOptions.TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                SourceGenerationContext.Default,
+                MetricsSourceGenerationContext.Default);
 #else
 #if NET8_0_OR_GREATER
             // Uses Source Generated IJsonTypeInfoResolver when available and falls back to reflection
-            JsonSerializerOptions.TypeInfoResolver = JsonTypeInfoResolver.Combine(SourceGenerationContext.Default, new DefaultJsonTypeInfoResolver());
+            JsonSerializerOptions.TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                SourceGenerationContext.Default,
+                MetricsSourceGenerationContext.Default,
+                new DefaultJsonTypeInfoResolver());
 #endif
             JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
 #endif

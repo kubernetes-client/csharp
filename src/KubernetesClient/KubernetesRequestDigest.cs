@@ -6,10 +6,10 @@ using System.Web;
 
 namespace k8s
 {
-    internal class KubernetesRequestDigest
+    internal partial class KubernetesRequestDigest
     {
-        private static readonly Regex ResourcePattern =
-            new Regex(@"^/(api|apis)(/\S+)?/v\d\w*/\S+", RegexOptions.Compiled);
+        [GeneratedRegex(@"^/(api|apis)(/\S+)?/v\d\w*/\S+")]
+        private static partial Regex ResourcePattern();
 
         public string Path { get; }
         public bool IsNonResourceRequest { get; }
@@ -100,7 +100,7 @@ namespace k8s
 
         public static bool IsResourceRequest(string urlPath)
         {
-            return ResourcePattern.Matches(urlPath).Count > 0;
+            return ResourcePattern().IsMatch(urlPath);
         }
 
         private static bool HasWatchParameter(HttpRequestMessage request)

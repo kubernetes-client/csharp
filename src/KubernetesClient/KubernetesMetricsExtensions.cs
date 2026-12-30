@@ -18,7 +18,7 @@ namespace k8s
             }
 
             var customObject = (JsonElement)await kubernetes.CustomObjects.GetClusterCustomObjectAsync("metrics.k8s.io", "v1beta1", "nodes", string.Empty).ConfigureAwait(false);
-            return customObject.Deserialize<NodeMetricsList>();
+            return KubernetesJson.Deserialize<NodeMetricsList>(customObject);
         }
 
         /// <summary>
@@ -34,7 +34,7 @@ namespace k8s
             }
 
             var customObject = (JsonElement)await kubernetes.CustomObjects.GetClusterCustomObjectAsync("metrics.k8s.io", "v1beta1", "pods", string.Empty).ConfigureAwait(false);
-            return customObject.Deserialize<PodMetricsList>();
+            return KubernetesJson.Deserialize<PodMetricsList>(customObject);
         }
 
         /// <summary>
@@ -51,7 +51,7 @@ namespace k8s
             }
 
             var customObject = (JsonElement)await kubernetes.CustomObjects.GetNamespacedCustomObjectAsync("metrics.k8s.io", "v1beta1", namespaceParameter, "pods", string.Empty).ConfigureAwait(false);
-            return customObject.Deserialize<PodMetricsList>();
+            return KubernetesJson.Deserialize<PodMetricsList>(customObject);
         }
     }
 }

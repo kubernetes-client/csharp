@@ -26,3 +26,15 @@ public partial class SourceGenerationContext : JsonSerializerContext
 public partial class StatusSourceGenerationContext : JsonSerializerContext
 {
 }
+
+[JsonSerializable(typeof(NodeMetricsList))]
+[JsonSerializable(typeof(PodMetricsList))]
+[JsonSourceGenerationOptions(
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UseStringEnumConverter = true,
+    Converters = new[] { typeof(Iso8601TimeSpanConverter), typeof(KubernetesDateTimeConverter), typeof(KubernetesDateTimeOffsetConverter) })
+    ]
+public partial class MetricsSourceGenerationContext : JsonSerializerContext
+{
+}
